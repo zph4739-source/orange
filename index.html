@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orange3를 활용한 Moldflow 공정 최적화 가이드</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&family=Fira+Code:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --orange-primary: #FF6D00;
+            --orange-light: #FF9E40;
+            --orange-dark: #E65100;
+            --navy: #1a1f36;
+            --navy-light: #2d3250;
+            --navy-dark: #0f1219;
+            --white: #ffffff;
+            --gray-100: #f8f9fa;
+            --gray-200: #e9ecef;
+            --gray-300: #dee2e6;
+            --gray-600: #6c757d;
+            --success: #28a745;
+            --info: #17a2b8;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --code-bg: #1e1e1e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: var(--gray-100);
+            color: var(--navy);
+            line-height: 1.8;
+            font-size: 16px;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 50%, var(--navy) 100%);
+            color: var(--white);
+            padding: 3rem 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(255, 109, 0, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(255, 158, 64, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 109, 0, 0.2);
+            border: 1px solid var(--orange-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            color: var(--orange-light);
+            margin-bottom: 1.5rem;
+        }
+
+        .header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            font-weight: 900;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+        }
+
+        .header h1 span {
+            color: var(--orange-primary);
+        }
+
+        .header-subtitle {
+            font-size: 1.2rem;
+            color: var(--gray-300);
+            max-width: 700px;
+            margin-bottom: 2rem;
+        }
+
+        .header-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            font-size: 0.9rem;
+            color: var(--gray-300);
+        }
+
+        .header-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Navigation */
+        .nav {
+            background: var(--white);
+            border-bottom: 1px solid var(--gray-200);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .nav-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+        }
+
+        .nav-item {
+            padding: 1rem 1.25rem;
+            color: var(--gray-600);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            white-space: nowrap;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover {
+            color: var(--orange-primary);
+            background: rgba(255, 109, 0, 0.05);
+        }
+
+        .nav-item.active {
+            color: var(--orange-primary);
+            border-bottom-color: var(--orange-primary);
+        }
+
+        /* Main Content */
+        .main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        /* Section */
+        .section {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            border: 1px solid var(--gray-200);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--gray-200);
+        }
+
+        .section-number {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--orange-primary), var(--orange-light));
+            color: var(--white);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .section-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--navy);
+        }
+
+        .section-title small {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: var(--gray-600);
+            margin-top: 0.25rem;
+        }
+
+        /* Subsection */
+        .subsection {
+            margin: 2rem 0;
+        }
+
+        .subsection-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--navy);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .subsection-title::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: var(--orange-primary);
+            border-radius: 2px;
+        }
+
+        /* Text Styles */
+        p {
+            margin-bottom: 1rem;
+            color: var(--navy);
+        }
+
+        .highlight {
+            color: var(--orange-primary);
+            font-weight: 600;
+        }
+
+        .text-muted {
+            color: var(--gray-600);
+        }
+
+        /* Lists */
+        ul, ol {
+            margin: 1rem 0 1.5rem 1.5rem;
+        }
+
+        li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Info Boxes */
+        .info-box {
+            padding: 1.25rem 1.5rem;
+            border-radius: 12px;
+            margin: 1.5rem 0;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .info-box-icon {
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .info-box-content {
+            flex: 1;
+        }
+
+        .info-box-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .info-box.tip {
+            background: linear-gradient(135deg, rgba(255, 109, 0, 0.1), rgba(255, 158, 64, 0.05));
+            border-left: 4px solid var(--orange-primary);
+        }
+
+        .info-box.warning {
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.15), rgba(255, 193, 7, 0.05));
+            border-left: 4px solid var(--warning);
+        }
+
+        .info-box.success {
+            background: linear-gradient(135deg, rgba(40, 167, 69, 0.1), rgba(40, 167, 69, 0.05));
+            border-left: 4px solid var(--success);
+        }
+
+        .info-box.info {
+            background: linear-gradient(135deg, rgba(23, 162, 184, 0.1), rgba(23, 162, 184, 0.05));
+            border-left: 4px solid var(--info);
+        }
+
+        /* Code Blocks */
+        .code-block {
+            background: var(--code-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            overflow-x: auto;
+        }
+
+        .code-block-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .code-block-title {
+            color: var(--gray-300);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .code-block code {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            color: #e0e0e0;
+            line-height: 1.6;
+        }
+
+        code {
+            font-family: 'Fira Code', monospace;
+            background: var(--gray-200);
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: var(--orange-dark);
+        }
+
+        /* Steps */
+        .steps {
+            counter-reset: step;
+        }
+
+        .step {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .step::before {
+            counter-increment: step;
+            content: counter(step);
+            width: 36px;
+            height: 36px;
+            background: var(--orange-primary);
+            color: var(--white);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .step:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 17px;
+            top: 42px;
+            width: 2px;
+            height: calc(100% - 36px);
+            background: var(--gray-200);
+        }
+
+        .step-content {
+            flex: 1;
+            padding-top: 0.25rem;
+        }
+
+        .step-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            color: var(--navy);
+        }
+
+        /* Images */
+        .image-container {
+            margin: 1.5rem 0;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--gray-200);
+            background: var(--gray-100);
+        }
+
+        .image-placeholder {
+            padding: 3rem 2rem;
+            text-align: center;
+            color: var(--gray-600);
+            font-size: 0.9rem;
+        }
+
+        .image-placeholder-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .image-caption {
+            padding: 0.75rem 1rem;
+            background: var(--gray-100);
+            font-size: 0.85rem;
+            color: var(--gray-600);
+            text-align: center;
+            border-top: 1px solid var(--gray-200);
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            margin: 1.5rem 0;
+            border-radius: 12px;
+            border: 1px solid var(--gray-200);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: var(--navy);
+            color: var(--white);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 0.875rem 1rem;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        tr:nth-child(even) {
+            background: var(--gray-100);
+        }
+
+        tr:hover {
+            background: rgba(255, 109, 0, 0.05);
+        }
+
+        .table-highlight {
+            background: rgba(255, 109, 0, 0.1) !important;
+            font-weight: 600;
+        }
+
+        /* Cards Grid */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: var(--orange-primary);
+            box-shadow: 0 8px 25px rgba(255, 109, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--orange-primary), var(--orange-light));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            color: var(--navy);
+        }
+
+        .card-desc {
+            font-size: 0.9rem;
+            color: var(--gray-600);
+            line-height: 1.6;
+        }
+
+        /* Workflow Diagram */
+        .workflow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin: 2rem 0;
+            padding: 2rem;
+            background: var(--gray-100);
+            border-radius: 12px;
+        }
+
+        .workflow-node {
+            background: var(--white);
+            border: 2px solid var(--gray-200);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            text-align: center;
+            min-width: 140px;
+            transition: all 0.3s;
+        }
+
+        .workflow-node:hover {
+            border-color: var(--orange-primary);
+            transform: scale(1.05);
+        }
+
+        .workflow-node-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .workflow-node-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--navy);
+        }
+
+        .workflow-arrow {
+            font-size: 1.5rem;
+            color: var(--orange-primary);
+        }
+
+        /* Download Button */
+        .download-section {
+            background: linear-gradient(135deg, var(--navy), var(--navy-light));
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            text-align: center;
+            color: var(--white);
+        }
+
+        .download-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .download-desc {
+            color: var(--gray-300);
+            margin-bottom: 1.5rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.875rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-decoration: none;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--orange-primary), var(--orange-light));
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 109, 0, 0.3);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--orange-primary);
+            color: var(--orange-primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--orange-primary);
+            color: var(--white);
+        }
+
+        /* Result Box */
+        .result-box {
+            background: linear-gradient(135deg, rgba(40, 167, 69, 0.1), rgba(40, 167, 69, 0.02));
+            border: 2px solid var(--success);
+            border-radius: 16px;
+            padding: 2rem;
+            margin: 2rem 0;
+        }
+
+        .result-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--success);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .result-item {
+            text-align: center;
+            padding: 1rem;
+            background: var(--white);
+            border-radius: 12px;
+        }
+
+        .result-value {
+            font-family: 'Fira Code', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--navy);
+        }
+
+        .result-label {
+            font-size: 0.85rem;
+            color: var(--gray-600);
+            margin-top: 0.25rem;
+        }
+
+        .result-unit {
+            font-size: 0.9rem;
+            color: var(--gray-600);
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--navy);
+            color: var(--white);
+            padding: 3rem 2rem;
+            margin-top: 3rem;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer-main {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 3rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .footer-main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .footer-brand h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .footer-brand p {
+            color: var(--gray-300);
+            font-size: 0.9rem;
+            line-height: 1.7;
+        }
+
+        .footer-section h4 {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            color: var(--orange-light);
+        }
+
+        .footer-section p, .footer-section a {
+            color: var(--gray-300);
+            font-size: 0.9rem;
+            text-decoration: none;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-section a:hover {
+            color: var(--orange-primary);
+        }
+
+        .footer-bottom {
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+            color: var(--gray-300);
+            font-size: 0.85rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .section {
+                padding: 1.5rem;
+            }
+
+            .nav-content {
+                padding: 0 1rem;
+            }
+
+            .main {
+                padding: 1.5rem 1rem;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            .nav, .footer {
+                display: none;
+            }
+            
+            .section {
+                break-inside: avoid;
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+        }
+
+        /* Scroll Animation */
+        .section {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.6s ease forwards;
+        }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section:nth-child(1) { animation-delay: 0.1s; }
+        .section:nth-child(2) { animation-delay: 0.2s; }
+        .section:nth-child(3) { animation-delay: 0.3s; }
+        .section:nth-child(4) { animation-delay: 0.4s; }
+        .section:nth-child(5) { animation-delay: 0.5s; }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+    <div class="header-content">
+        <div class="header-badge">
+            <span>🍊</span>
+            <span>Orange Data Mining + Moldflow CAE</span>
+        </div>
+        <h1>
+            <span>Orange3</span>를 활용한<br>
+            사출성형 공정 최적화 가이드
+        </h1>
+        <p class="header-subtitle">
+            Moldflow CAE 데이터를 활용하여 머신러닝 기반 공정 최적화를 수행하는 
+            완벽 가이드. 설치부터 결과 해석까지 단계별로 상세히 안내합니다.
+        </p>
+        <div class="header-meta">
+            <div class="header-meta-item">
+                <span>📅</span>
+                <span>2024년 12월</span>
+            </div>
+            <div class="header-meta-item">
+                <span>⏱️</span>
+                <span>예상 학습시간: 2-3시간</span>
+            </div>
+            <div class="header-meta-item">
+                <span>🎯</span>
+                <span>PA66+GF30 Radiator Tank</span>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Navigation -->
+<nav class="nav">
+    <div class="nav-content">
+        <a href="#intro" class="nav-item active">개요</a>
+        <a href="#install" class="nav-item">설치</a>
+        <a href="#interface" class="nav-item">인터페이스</a>
+        <a href="#data" class="nav-item">데이터 준비</a>
+        <a href="#workflow" class="nav-item">워크플로우</a>
+        <a href="#optimization" class="nav-item">최적화</a>
+        <a href="#results" class="nav-item">결과 해석</a>
+        <a href="#advanced" class="nav-item">고급 기능</a>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<main class="main">
+
+    <!-- Section 1: Introduction -->
+    <section id="intro" class="section">
+        <div class="section-header">
+            <div class="section-number">1</div>
+            <div>
+                <h2 class="section-title">Orange3 소개</h2>
+                <small>오픈소스 데이터 마이닝 도구의 강력한 힘</small>
+            </div>
+        </div>
+
+        <p>
+            <span class="highlight">Orange3</span>는 슬로베니아 류블랴나 대학에서 개발한 
+            오픈소스 데이터 마이닝 및 머신러닝 도구입니다. 코딩 없이 <strong>시각적 프로그래밍</strong> 
+            방식으로 복잡한 데이터 분석과 머신러닝 모델을 구축할 수 있어, 
+            Moldflow 엔지니어들도 쉽게 활용할 수 있습니다.
+        </p>
+
+        <div class="cards-grid">
+            <div class="card">
+                <div class="card-icon">🆓</div>
+                <div class="card-title">완전 무료</div>
+                <div class="card-desc">오픈소스로 상업적 사용도 무료. 라이선스 비용 없이 기업에서도 활용 가능합니다.</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">🖱️</div>
+                <div class="card-title">No-Code 분석</div>
+                <div class="card-desc">드래그 앤 드롭으로 위젯을 연결하여 분석 워크플로우를 구성합니다.</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">🤖</div>
+                <div class="card-title">다양한 ML 알고리즘</div>
+                <div class="card-desc">회귀, 분류, 클러스터링, 딥러닝 등 수십 가지 알고리즘을 지원합니다.</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">📊</div>
+                <div class="card-title">시각화 기능</div>
+                <div class="card-desc">산점도, 히트맵, 상관관계 등 다양한 시각화로 데이터를 탐색합니다.</div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">왜 Moldflow와 Orange3인가?</h3>
+            <p>
+                Moldflow CAE 시뮬레이션은 한 번 실행에 수십 분이 소요됩니다. 
+                최적 조건을 찾기 위해 수백 번의 시뮬레이션을 반복하는 것은 비현실적입니다.
+            </p>
+            <p>
+                <strong>해결책:</strong> DOE(실험계획법)로 핵심 조건만 시뮬레이션하고, 
+                Orange3로 <span class="highlight">대리모델(Surrogate Model)</span>을 구축하여 
+                나머지 조건을 예측합니다. 이를 통해 최적 공정 조건을 빠르게 탐색할 수 있습니다.
+            </p>
+        </div>
+
+        <div class="info-box tip">
+            <div class="info-box-icon">💡</div>
+            <div class="info-box-content">
+                <div class="info-box-title">이 가이드에서 다루는 내용</div>
+                <p>PA66+GF30 Radiator Tank의 108개 Moldflow DOE 데이터를 활용하여, 
+                형체력(CF)과 사출압력(VP) 구속조건을 만족하면서 변형량(SumX)을 최소화하는 
+                최적 공정 조건을 도출합니다.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 2: Installation -->
+    <section id="install" class="section">
+        <div class="section-header">
+            <div class="section-number">2</div>
+            <div>
+                <h2 class="section-title">Orange3 설치</h2>
+                <small>Windows, macOS, Linux 지원</small>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">방법 1: 설치 파일 다운로드 (권장)</h3>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">Orange3 공식 웹사이트 방문</div>
+                        <p><a href="https://orangedatamining.com/download/" target="_blank" class="highlight">https://orangedatamining.com/download/</a> 에 접속합니다.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">운영체제 선택</div>
+                        <p>Windows, macOS, Linux 중 사용 중인 운영체제에 맞는 설치 파일을 다운로드합니다.</p>
+                        <ul>
+                            <li><strong>Windows:</strong> Orange3-x.x.x-Miniconda-x86_64.exe (~500MB)</li>
+                            <li><strong>macOS:</strong> Orange3-x.x.x.dmg</li>
+                            <li><strong>Linux:</strong> conda 또는 pip으로 설치</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">설치 진행</div>
+                        <p>다운로드한 파일을 실행하고 안내에 따라 설치를 완료합니다. 
+                        기본 설정으로 진행해도 문제없습니다.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">실행 확인</div>
+                        <p>시작 메뉴에서 "Orange" 또는 "Orange3"를 검색하여 실행합니다.
+                        첫 실행 시 초기화에 1-2분 소요될 수 있습니다.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">방법 2: Python pip 설치</h3>
+            <p>Python이 이미 설치되어 있다면 pip으로 설치할 수 있습니다.</p>
+            
+            <div class="code-block">
+                <div class="code-block-header">
+                    <span class="code-block-title">Terminal / Command Prompt</span>
+                </div>
+                <code>
+# Python 3.8 이상 필요<br>
+pip install orange3<br>
+<br>
+# 추가 위젯 설치 (선택사항)<br>
+pip install orange3-associate  # 연관 규칙<br>
+pip install orange3-text       # 텍스트 마이닝<br>
+<br>
+# 실행<br>
+python -m Orange.canvas
+                </code>
+            </div>
+        </div>
+
+        <div class="info-box warning">
+            <div class="info-box-icon">⚠️</div>
+            <div class="info-box-content">
+                <div class="info-box-title">설치 시 주의사항</div>
+                <ul>
+                    <li>Windows 경로에 한글이 포함되면 오류가 발생할 수 있습니다. 영문 경로에 설치하세요.</li>
+                    <li>회사 PC의 경우 관리자 권한이 필요할 수 있습니다.</li>
+                    <li>방화벽이 Orange의 네트워크 접근을 차단하면 일부 기능(추가 위젯 설치)이 제한됩니다.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="download-section">
+            <div class="download-title">🍊 Orange3 다운로드</div>
+            <div class="download-desc">무료 오픈소스 데이터 마이닝 도구</div>
+            <a href="https://orangedatamining.com/download/" target="_blank" class="btn btn-primary">
+                <span>공식 다운로드 페이지 →</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- Section 3: Interface -->
+    <section id="interface" class="section">
+        <div class="section-header">
+            <div class="section-number">3</div>
+            <div>
+                <h2 class="section-title">Orange3 인터페이스 이해하기</h2>
+                <small>화면 구성과 기본 사용법</small>
+            </div>
+        </div>
+
+        <div class="image-container">
+            <div class="image-placeholder">
+                <div class="image-placeholder-icon">🖥️</div>
+                <p>Orange3 메인 화면 구성</p>
+                <p class="text-muted">① 위젯 패널 (좌측) | ② 캔버스 (중앙) | ③ 설정 패널 (우측)</p>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">화면 구성 요소</h3>
+            
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>영역</th>
+                            <th>이름</th>
+                            <th>설명</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>① 좌측</strong></td>
+                            <td>위젯 패널</td>
+                            <td>사용 가능한 위젯들이 카테고리별로 정리되어 있습니다. 드래그하여 캔버스에 배치합니다.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>② 중앙</strong></td>
+                            <td>캔버스</td>
+                            <td>위젯을 배치하고 연결하여 워크플로우를 구성하는 작업 공간입니다.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>③ 더블클릭</strong></td>
+                            <td>위젯 설정창</td>
+                            <td>각 위젯을 더블클릭하면 상세 설정과 결과를 볼 수 있는 창이 열립니다.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">주요 위젯 카테고리</h3>
+            
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">📁</div>
+                    <div class="card-title">Data</div>
+                    <div class="card-desc">
+                        <strong>File:</strong> CSV, Excel 데이터 로드<br>
+                        <strong>Data Table:</strong> 데이터 확인/편집<br>
+                        <strong>Select Columns:</strong> 변수 선택
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">📊</div>
+                    <div class="card-title">Visualize</div>
+                    <div class="card-desc">
+                        <strong>Scatter Plot:</strong> 산점도<br>
+                        <strong>Distributions:</strong> 분포 히스토그램<br>
+                        <strong>Heat Map:</strong> 상관관계 히트맵
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🤖</div>
+                    <div class="card-title">Model</div>
+                    <div class="card-desc">
+                        <strong>Linear Regression:</strong> 선형 회귀<br>
+                        <strong>Random Forest:</strong> 랜덤 포레스트<br>
+                        <strong>Gradient Boosting:</strong> GB 회귀
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">✅</div>
+                    <div class="card-title">Evaluate</div>
+                    <div class="card-desc">
+                        <strong>Test and Score:</strong> 모델 평가<br>
+                        <strong>Predictions:</strong> 예측 결과<br>
+                        <strong>Confusion Matrix:</strong> 혼동행렬
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">기본 조작법</h3>
+            <ul>
+                <li><strong>위젯 추가:</strong> 좌측 패널에서 위젯을 캔버스로 드래그</li>
+                <li><strong>연결:</strong> 위젯의 출력 포트(오른쪽)에서 다른 위젯의 입력 포트(왼쪽)로 드래그</li>
+                <li><strong>설정:</strong> 위젯을 더블클릭하여 설정창 열기</li>
+                <li><strong>삭제:</strong> 위젯 선택 후 Delete 키 또는 우클릭 → Remove</li>
+                <li><strong>저장:</strong> Ctrl+S로 워크플로우 저장 (.ows 파일)</li>
+            </ul>
+        </div>
+
+        <div class="info-box tip">
+            <div class="info-box-icon">💡</div>
+            <div class="info-box-content">
+                <div class="info-box-title">빠른 위젯 찾기</div>
+                <p>캔버스에서 더블클릭하거나 스페이스바를 누르면 검색창이 열립니다. 
+                위젯 이름을 입력하여 빠르게 찾을 수 있습니다. 예: "file", "scatter", "regression"</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 4: Data Preparation -->
+    <section id="data" class="section">
+        <div class="section-header">
+            <div class="section-number">4</div>
+            <div>
+                <h2 class="section-title">데이터 준비 및 로드</h2>
+                <small>Moldflow DOE 데이터를 Orange3로 가져오기</small>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">데이터 구조 이해</h3>
+            <p>이 가이드에서 사용하는 데이터는 PA66+GF30 Radiator Tank의 
+            Moldflow DOE 시뮬레이션 결과 108개 케이스입니다.</p>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>구분</th>
+                            <th>변수명</th>
+                            <th>설명</th>
+                            <th>범위</th>
+                            <th>단위</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td rowspan="5"><strong>입력<br>(Feature)</strong></td>
+                            <td>IT</td>
+                            <td>사출시간 (Injection Time)</td>
+                            <td>1, 2, 3</td>
+                            <td>sec</td>
+                        </tr>
+                        <tr>
+                            <td>PP</td>
+                            <td>보압크기 (Packing Pressure)</td>
+                            <td>20, 50, 80</td>
+                            <td>%</td>
+                        </tr>
+                        <tr>
+                            <td>PT</td>
+                            <td>보압시간 (Packing Time)</td>
+                            <td>5, 10, 15</td>
+                            <td>sec</td>
+                        </tr>
+                        <tr>
+                            <td>MeT</td>
+                            <td>용융온도 (Melt Temperature)</td>
+                            <td>270, 290, 310</td>
+                            <td>°C</td>
+                        </tr>
+                        <tr>
+                            <td>MoT</td>
+                            <td>금형온도 (Mold Temperature)</td>
+                            <td>60, 80, 100</td>
+                            <td>°C</td>
+                        </tr>
+                        <tr class="table-highlight">
+                            <td><strong>목표<br>(Target)</strong></td>
+                            <td>SumX</td>
+                            <td>X방향 변형량 합계</td>
+                            <td>3.686 ~ 5.207</td>
+                            <td>mm</td>
+                        </tr>
+                        <tr>
+                            <td rowspan="2"><strong>구속조건</strong></td>
+                            <td>CF</td>
+                            <td>형체력 (Clamp Force)</td>
+                            <td>63.06 ~ 302.7</td>
+                            <td>ton</td>
+                        </tr>
+                        <tr>
+                            <td>VP</td>
+                            <td>사출압력 (V/P Switchover Pressure)</td>
+                            <td>39.6 ~ 107.4</td>
+                            <td>MPa</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">CSV 파일 형식</h3>
+            <p>Orange3에서 데이터를 로드하려면 다음과 같은 CSV 형식이 필요합니다:</p>
+
+            <div class="code-block">
+                <div class="code-block-header">
+                    <span class="code-block-title">L108_v1.csv (예시)</span>
+                </div>
+                <code>
+IT,PP,PT,MeT,MoT,SumX,CF,VP<br>
+1,20,10,270,60,4.979,131.4,107.4<br>
+1,20,10,270,100,4.874,129.7,100.4<br>
+1,20,10,290,60,4.92,98.15,84.06<br>
+1,20,10,290,80,4.877,96.5,81.33<br>
+...<br>
+3,80,10,310,80,4.037,301.3,42.97
+                </code>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">Orange3에서 데이터 로드하기</h3>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">File 위젯 추가</div>
+                        <p>좌측 Data 카테고리에서 <code>File</code> 위젯을 캔버스로 드래그합니다.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">CSV 파일 선택</div>
+                        <p>File 위젯을 더블클릭하고, ... 버튼을 눌러 CSV 파일을 선택합니다.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">변수 역할 지정</div>
+                        <p>Orange3가 자동으로 변수 타입을 감지합니다. 
+                        목표 변수(SumX)를 <strong>target</strong>으로 설정해야 합니다:</p>
+                        <ul>
+                            <li>SumX 열의 Role을 <code>target</code>으로 변경</li>
+                            <li>IT, PP, PT, MeT, MoT는 <code>feature</code>로 유지</li>
+                            <li>CF, VP는 분석 목적에 따라 feature 또는 meta로 설정</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">데이터 확인</div>
+                        <p><code>Data Table</code> 위젯을 연결하여 로드된 데이터를 확인합니다.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="image-container">
+            <div class="image-placeholder">
+                <div class="image-placeholder-icon">📋</div>
+                <p>File 위젯에서 변수 역할 설정 화면</p>
+                <p class="text-muted">SumX → target, IT/PP/PT/MeT/MoT → feature, CF/VP → meta</p>
+            </div>
+        </div>
+
+        <div class="info-box info">
+            <div class="info-box-icon">ℹ️</div>
+            <div class="info-box-content">
+                <div class="info-box-title">변수 역할 (Role) 설명</div>
+                <ul>
+                    <li><strong>feature:</strong> 입력 변수 (모델 학습에 사용)</li>
+                    <li><strong>target:</strong> 예측하려는 목표 변수 (1개만 지정)</li>
+                    <li><strong>meta:</strong> 분석에 사용하지 않지만 참조용으로 유지</li>
+                    <li><strong>skip:</strong> 분석에서 완전히 제외</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 5: Workflow -->
+    <section id="workflow" class="section">
+        <div class="section-header">
+            <div class="section-number">5</div>
+            <div>
+                <h2 class="section-title">분석 워크플로우 구성</h2>
+                <small>데이터 탐색부터 모델 학습까지</small>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">전체 워크플로우 개요</h3>
+            <div class="workflow">
+                <div class="workflow-node">
+                    <div class="workflow-node-icon">📁</div>
+                    <div class="workflow-node-title">File</div>
+                </div>
+                <div class="workflow-arrow">→</div>
+                <div class="workflow-node">
+                    <div class="workflow-node-icon">📊</div>
+                    <div class="workflow-node-title">Data Table</div>
+                </div>
+                <div class="workflow-arrow">→</div>
+                <div class="workflow-node">
+                    <div class="workflow-node-icon">📈</div>
+                    <div class="workflow-node-title">Correlations</div>
+                </div>
+                <div class="workflow-arrow">→</div>
+                <div class="workflow-node">
+                    <div class="workflow-node-icon">🤖</div>
+                    <div class="workflow-node-title">Model</div>
+                </div>
+                <div class="workflow-arrow">→</div>
+                <div class="workflow-node">
+                    <div class="workflow-node-icon">✅</div>
+                    <div class="workflow-node-title">Test & Score</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">Step 1: 데이터 탐색 (EDA)</h3>
+            <p>모델 학습 전에 데이터의 특성을 파악합니다.</p>
+
+            <h4 style="margin: 1.5rem 0 1rem; font-weight: 600;">📊 Distributions (분포 확인)</h4>
+            <p><code>File</code> → <code>Distributions</code> 연결</p>
+            <ul>
+                <li>각 변수의 히스토그램을 확인합니다</li>
+                <li>SumX의 분포 범위: 3.686 ~ 5.207mm</li>
+                <li>입력 변수들이 DOE 설계대로 분포하는지 확인</li>
+            </ul>
+
+            <h4 style="margin: 1.5rem 0 1rem; font-weight: 600;">🔗 Correlations (상관관계 분석)</h4>
+            <p><code>File</code> → <code>Correlations</code> 연결</p>
+            
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>변수 쌍</th>
+                            <th>상관계수 (r)</th>
+                            <th>해석</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-highlight">
+                            <td>PP ↔ SumX</td>
+                            <td><strong>-0.943</strong></td>
+                            <td>🟢 강한 음의 상관: PP↑ → SumX↓</td>
+                        </tr>
+                        <tr class="table-highlight">
+                            <td>PP ↔ CF</td>
+                            <td><strong>+0.981</strong></td>
+                            <td>🔴 강한 양의 상관: PP↑ → CF↑ (트레이드오프)</td>
+                        </tr>
+                        <tr class="table-highlight">
+                            <td>MeT ↔ VP</td>
+                            <td><strong>-0.899</strong></td>
+                            <td>🟢 강한 음의 상관: MeT↑ → VP↓</td>
+                        </tr>
+                        <tr>
+                            <td>IT ↔ SumX</td>
+                            <td>+0.225</td>
+                            <td>약한 양의 상관</td>
+                        </tr>
+                        <tr>
+                            <td>PT ↔ SumX</td>
+                            <td>-0.051</td>
+                            <td>거의 상관 없음</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="info-box success">
+                <div class="info-box-icon">🎯</div>
+                <div class="info-box-content">
+                    <div class="info-box-title">핵심 발견</div>
+                    <p><strong>PP(보압크기)</strong>가 SumX에 가장 큰 영향을 미칩니다 (r=-0.943).<br>
+                    하지만 PP를 높이면 CF(형체력)도 증가하므로, <span class="highlight">구속조건 내에서 최적점</span>을 찾아야 합니다.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">Step 2: 모델 학습</h3>
+            <p>여러 회귀 모델을 학습하고 비교합니다.</p>
+
+            <div class="steps">
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">모델 위젯 추가</div>
+                        <p>Model 카테고리에서 다음 위젯들을 캔버스에 추가합니다:</p>
+                        <ul>
+                            <li><code>Linear Regression</code> - 선형 회귀</li>
+                            <li><code>Random Forest</code> - 랜덤 포레스트</li>
+                            <li><code>Gradient Boosting</code> - 그래디언트 부스팅</li>
+                            <li><code>Neural Network</code> - 신경망 (선택)</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">Test and Score 연결</div>
+                        <p>평가를 위해 <code>Test and Score</code> 위젯을 추가하고, 
+                        File과 모든 모델 위젯을 연결합니다.</p>
+                        <ul>
+                            <li>File → Test and Score (Data 포트)</li>
+                            <li>Linear Regression → Test and Score (Learner 포트)</li>
+                            <li>Random Forest → Test and Score (Learner 포트)</li>
+                            <li>Gradient Boosting → Test and Score (Learner 포트)</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">교차 검증 설정</div>
+                        <p>Test and Score 위젯을 더블클릭하고 검증 방법을 설정합니다:</p>
+                        <ul>
+                            <li><strong>Cross validation:</strong> 5-fold 또는 10-fold</li>
+                            <li><strong>Scoring:</strong> RMSE, R², MAE 등 선택</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="image-container">
+                <div class="image-placeholder">
+                    <div class="image-placeholder-icon">🔗</div>
+                    <p>모델 학습 워크플로우 구성도</p>
+                    <p class="text-muted">File → [Linear, RF, GB] → Test and Score</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">Step 3: 모델 성능 비교</h3>
+            <p>Test and Score 결과를 확인하여 최적 모델을 선택합니다.</p>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>모델</th>
+                            <th>RMSE</th>
+                            <th>R²</th>
+                            <th>MAE</th>
+                            <th>평가</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Linear Regression</td>
+                            <td>0.0723</td>
+                            <td>0.9683</td>
+                            <td>0.0538</td>
+                            <td>양호</td>
+                        </tr>
+                        <tr>
+                            <td>Random Forest</td>
+                            <td>0.0725</td>
+                            <td>0.9682</td>
+                            <td>0.0551</td>
+                            <td>양호</td>
+                        </tr>
+                        <tr class="table-highlight">
+                            <td><strong>Gradient Boosting</strong></td>
+                            <td><strong>0.0611</strong></td>
+                            <td><strong>0.9774</strong></td>
+                            <td><strong>0.0480</strong></td>
+                            <td><strong>✓ 최적</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="info-box tip">
+                <div class="info-box-icon">💡</div>
+                <div class="info-box-content">
+                    <div class="info-box-title">모델 선택 기준</div>
+                    <ul>
+                        <li><strong>RMSE (Root Mean Square Error):</strong> 낮을수록 좋음. 평균적인 예측 오차.</li>
+                        <li><strong>R² (결정계수):</strong> 1에 가까울수록 좋음. 모델의 설명력.</li>
+                        <li><strong>MAE (Mean Absolute Error):</strong> 낮을수록 좋음. 절대 오차 평균.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 6: Optimization -->
+    <section id="optimization" class="section">
+        <div class="section-header">
+            <div class="section-number">6</div>
+            <div>
+                <h2 class="section-title">구속조건 최적화</h2>
+                <small>CF ≤ 270 ton, VP ≤ 80 MPa 조건에서 SumX 최소화</small>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">최적화 문제 정의</h3>
+            <div class="code-block">
+                <div class="code-block-header">
+                    <span class="code-block-title">Optimization Problem</span>
+                </div>
+                <code style="color: #7dd3fc;">
+<span style="color: #fbbf24;">Minimize:</span>   SumX (변형량)<br>
+<br>
+<span style="color: #fbbf24;">Subject to:</span> CF ≤ 270 ton  (형체력 제한)<br>
+             VP ≤ 80 MPa   (사출압력 제한)<br>
+<br>
+<span style="color: #fbbf24;">Variables:</span>  IT ∈ [1, 3] sec<br>
+             PP ∈ [20, 80] %<br>
+             PT ∈ [5, 15] sec<br>
+             MeT ∈ [270, 310] °C<br>
+             MoT ∈ [60, 100] °C
+                </code>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">방법 1: Data Table 필터링</h3>
+            <p>가장 간단한 방법으로, 구속조건을 만족하는 데이터만 필터링하여 최적점을 찾습니다.</p>
+
+            <div class="steps">
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">Select Rows 위젯 추가</div>
+                        <p><code>File</code> → <code>Select Rows</code> 연결</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">필터 조건 설정</div>
+                        <p>Select Rows 위젯을 더블클릭하고 조건 추가:</p>
+                        <ul>
+                            <li><code>CF</code> is <code>≤</code> <code>270</code></li>
+                            <li><code>VP</code> is <code>≤</code> <code>80</code></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">정렬하여 최적점 확인</div>
+                        <p><code>Select Rows</code> → <code>Data Table</code> 연결<br>
+                        Data Table에서 SumX 열 헤더 클릭하여 오름차순 정렬</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-box">
+                <div class="result-title">🏆 최적화 결과 (구속조건 만족)</div>
+                <div class="result-grid">
+                    <div class="result-item">
+                        <div class="result-value">3.686</div>
+                        <div class="result-label">SumX (mm)</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">1</div>
+                        <div class="result-label">IT (sec)</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">80</div>
+                        <div class="result-label">PP (%)</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">15</div>
+                        <div class="result-label">PT (sec)</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">290</div>
+                        <div class="result-label">MeT (°C)</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">80</div>
+                        <div class="result-label">MoT (°C)</div>
+                    </div>
+                </div>
+                <p style="text-align: center; margin-top: 1.5rem; color: var(--gray-600);">
+                    ✅ CF = 297.4 ton... <span style="color: var(--danger);">❌ 구속조건 위반!</span>
+                </p>
+            </div>
+
+            <div class="info-box warning">
+                <div class="info-box-icon">⚠️</div>
+                <div class="info-box-content">
+                    <div class="info-box-title">주의: 최소 SumX 조건의 한계</div>
+                    <p>단순히 SumX가 가장 낮은 조건(IT=1, PP=80, PT=15, MeT=290, MoT=80)은 
+                    CF=297.4 ton으로 구속조건(CF≤270)을 위반합니다. 
+                    <strong>구속조건을 먼저 필터링</strong>한 후 최적점을 찾아야 합니다.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">방법 2: Python Script 활용</h3>
+            <p>Orange3의 <code>Python Script</code> 위젯을 사용하면 더 정밀한 최적화가 가능합니다.</p>
+
+            <div class="code-block">
+                <div class="code-block-header">
+                    <span class="code-block-title">Python Script 위젯 코드</span>
+                </div>
+                <code>
+<span style="color: #7dd3fc;"># 입력 데이터: in_data</span><br>
+<span style="color: #c084fc;">import</span> numpy <span style="color: #c084fc;">as</span> np<br>
+<br>
+<span style="color: #7dd3fc;"># 구속조건 설정</span><br>
+CF_MAX = <span style="color: #fbbf24;">270</span>  <span style="color: #7dd3fc;"># ton</span><br>
+VP_MAX = <span style="color: #fbbf24;">80</span>   <span style="color: #7dd3fc;"># MPa</span><br>
+<br>
+<span style="color: #7dd3fc;"># 데이터프레임 변환</span><br>
+df = pd.DataFrame(in_data)<br>
+<br>
+<span style="color: #7dd3fc;"># 구속조건 필터링</span><br>
+feasible = df[(df[<span style="color: #a5f3fc;">'CF'</span>] <= CF_MAX) & (df[<span style="color: #a5f3fc;">'VP'</span>] <= VP_MAX)]<br>
+<br>
+<span style="color: #7dd3fc;"># SumX 최소인 행 찾기</span><br>
+optimal = feasible.loc[feasible[<span style="color: #a5f3fc;">'SumX'</span>].idxmin()]<br>
+<br>
+<span style="color: #c084fc;">print</span>(<span style="color: #a5f3fc;">"=== 최적 조건 ==="</span>)<br>
+<span style="color: #c084fc;">print</span>(optimal)<br>
+<br>
+<span style="color: #7dd3fc;"># 결과 출력</span><br>
+out_data = feasible
+                </code>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">실제 구속조건 만족 최적점</h3>
+            <p>CF ≤ 270 ton, VP ≤ 80 MPa 조건을 만족하면서 SumX가 최소인 조건:</p>
+
+            <div class="result-box">
+                <div class="result-title">🏆 최종 최적화 결과</div>
+                <div class="result-grid">
+                    <div class="result-item">
+                        <div class="result-value" style="color: var(--success);">4.253</div>
+                        <div class="result-label">SumX (mm) ✓ 최소</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">1</div>
+                        <div class="result-label">IT (sec)</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">50</div>
+                        <div class="result-label">PP (%)</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">10</div>
+                        <div class="result-label">PT (sec)</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">310</div>
+                        <div class="result-label">MeT (°C)</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">100</div>
+                        <div class="result-label">MoT (°C)</div>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;">
+                    <div style="text-align: center; padding: 0.75rem; background: rgba(40,167,69,0.1); border-radius: 8px;">
+                        <strong style="color: var(--success);">CF = 184.6 ton</strong>
+                        <div style="font-size: 0.85rem; color: var(--gray-600);">≤ 270 ✓</div>
+                    </div>
+                    <div style="text-align: center; padding: 0.75rem; background: rgba(40,167,69,0.1); border-radius: 8px;">
+                        <strong style="color: var(--success);">VP = 61.82 MPa</strong>
+                        <div style="font-size: 0.85rem; color: var(--gray-600);">≤ 80 ✓</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 7: Results -->
+    <section id="results" class="section">
+        <div class="section-header">
+            <div class="section-number">7</div>
+            <div>
+                <h2 class="section-title">결과 해석 및 시각화</h2>
+                <small>분석 결과를 이해하고 활용하기</small>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">Predictions 위젯으로 예측 결과 확인</h3>
+            <p>학습된 모델로 각 데이터 포인트의 예측값을 확인합니다.</p>
+
+            <div class="steps">
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">워크플로우 구성</div>
+                        <p><code>File</code> → <code>Model (GB)</code> → <code>Predictions</code></p>
+                        <p><code>File</code> → <code>Predictions</code> (Data 포트)</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">예측 결과 확인</div>
+                        <p>Predictions 위젯에서 실제값(SumX)과 예측값(Gradient Boosting)을 비교합니다.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-content">
+                        <div class="step-title">잔차(Residual) 분석</div>
+                        <p><code>Scatter Plot</code>을 연결하여 실제값 vs 예측값 산점도를 그립니다. 
+                        대각선에 가까울수록 예측이 정확합니다.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">Feature Importance 시각화</h3>
+            <p>어떤 입력 변수가 SumX에 가장 큰 영향을 미치는지 확인합니다.</p>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>순위</th>
+                            <th>변수</th>
+                            <th>중요도</th>
+                            <th>시각화</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-highlight">
+                            <td>1</td>
+                            <td><strong>PP (보압크기)</strong></td>
+                            <td><strong>89.0%</strong></td>
+                            <td><div style="width:89%;height:20px;background:linear-gradient(90deg,var(--orange-primary),var(--orange-light));border-radius:4px;"></div></td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>IT (사출시간)</td>
+                            <td>6.1%</td>
+                            <td><div style="width:6.1%;height:20px;background:var(--gray-300);border-radius:4px;"></div></td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>MeT (용융온도)</td>
+                            <td>2.5%</td>
+                            <td><div style="width:2.5%;height:20px;background:var(--gray-300);border-radius:4px;"></div></td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td>MoT (금형온도)</td>
+                            <td>1.6%</td>
+                            <td><div style="width:1.6%;height:20px;background:var(--gray-300);border-radius:4px;"></div></td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td>PT (보압시간)</td>
+                            <td>0.8%</td>
+                            <td><div style="width:0.8%;height:20px;background:var(--gray-300);border-radius:4px;"></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="info-box success">
+                <div class="info-box-icon">🎯</div>
+                <div class="info-box-content">
+                    <div class="info-box-title">핵심 인사이트</div>
+                    <p>SumX(변형량)을 줄이려면 <strong>PP(보압크기)를 높이는 것</strong>이 가장 효과적입니다.
+                    다만, PP를 높이면 CF(형체력)도 증가하므로 사출기 사양을 고려해야 합니다.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">결과 내보내기</h3>
+            <p>분석 결과를 CSV, Excel, 이미지 등으로 내보낼 수 있습니다.</p>
+
+            <ul>
+                <li><strong>Data Table → Save Data:</strong> 필터링된 데이터를 CSV로 저장</li>
+                <li><strong>Scatter Plot → Save Image:</strong> 차트를 PNG/SVG로 저장</li>
+                <li><strong>워크플로우 → Save (Ctrl+S):</strong> 전체 분석을 .ows 파일로 저장</li>
+                <li><strong>Report → Create Report:</strong> HTML 보고서 자동 생성</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- Section 8: Advanced -->
+    <section id="advanced" class="section">
+        <div class="section-header">
+            <div class="section-number">8</div>
+            <div>
+                <h2 class="section-title">고급 기능 및 팁</h2>
+                <small>더 효과적인 Orange3 활용법</small>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">추가 위젯 설치</h3>
+            <p>Options → Add-ons 메뉴에서 추가 기능을 설치할 수 있습니다.</p>
+
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">📈</div>
+                    <div class="card-title">Orange3-Explain</div>
+                    <div class="card-desc">SHAP, ICE Plot 등 모델 해석 도구. Feature Importance를 더 자세히 분석합니다.</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🔢</div>
+                    <div class="card-title">Orange3-Survival</div>
+                    <div class="card-desc">생존 분석 도구. 시간에 따른 변화 분석에 유용합니다.</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🖼️</div>
+                    <div class="card-title">Orange3-ImageAnalytics</div>
+                    <div class="card-desc">이미지 분석 도구. 외관 불량 분류 등에 활용 가능합니다.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">Python Script 고급 활용</h3>
+            <p>Python Script 위젯에서 scikit-learn, scipy 등을 활용한 고급 분석이 가능합니다.</p>
+
+            <div class="code-block">
+                <div class="code-block-header">
+                    <span class="code-block-title">최적화 with scipy.optimize</span>
+                </div>
+                <code>
+<span style="color: #c084fc;">from</span> scipy.optimize <span style="color: #c084fc;">import</span> minimize<br>
+<span style="color: #c084fc;">from</span> sklearn.ensemble <span style="color: #c084fc;">import</span> GradientBoostingRegressor<br>
+<br>
+<span style="color: #7dd3fc;"># 모델 학습</span><br>
+X = df[[<span style="color: #a5f3fc;">'IT'</span>, <span style="color: #a5f3fc;">'PP'</span>, <span style="color: #a5f3fc;">'PT'</span>, <span style="color: #a5f3fc;">'MeT'</span>, <span style="color: #a5f3fc;">'MoT'</span>]]<br>
+y = df[<span style="color: #a5f3fc;">'SumX'</span>]<br>
+model = GradientBoostingRegressor().fit(X, y)<br>
+<br>
+<span style="color: #7dd3fc;"># 목적함수 정의</span><br>
+<span style="color: #c084fc;">def</span> <span style="color: #fbbf24;">objective</span>(x):<br>
+    <span style="color: #c084fc;">return</span> model.predict([x])[<span style="color: #fbbf24;">0</span>]<br>
+<br>
+<span style="color: #7dd3fc;"># 경계조건</span><br>
+bounds = [(<span style="color: #fbbf24;">1</span>,<span style="color: #fbbf24;">3</span>), (<span style="color: #fbbf24;">20</span>,<span style="color: #fbbf24;">80</span>), (<span style="color: #fbbf24;">5</span>,<span style="color: #fbbf24;">15</span>), (<span style="color: #fbbf24;">270</span>,<span style="color: #fbbf24;">310</span>), (<span style="color: #fbbf24;">60</span>,<span style="color: #fbbf24;">100</span>)]<br>
+<br>
+<span style="color: #7dd3fc;"># 최적화 실행</span><br>
+result = minimize(objective, x0=[<span style="color: #fbbf24;">2</span>,<span style="color: #fbbf24;">50</span>,<span style="color: #fbbf24;">10</span>,<span style="color: #fbbf24;">290</span>,<span style="color: #fbbf24;">80</span>], bounds=bounds)<br>
+<span style="color: #c084fc;">print</span>(<span style="color: #a5f3fc;">"최적 조건:"</span>, result.x)<br>
+<span style="color: #c084fc;">print</span>(<span style="color: #a5f3fc;">"최소 SumX:"</span>, result.fun)
+                </code>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">자주 하는 실수와 해결법</h3>
+
+            <div class="info-box warning">
+                <div class="info-box-icon">⚠️</div>
+                <div class="info-box-content">
+                    <div class="info-box-title">Target 변수 미지정</div>
+                    <p><strong>증상:</strong> 모델 학습 시 오류 발생<br>
+                    <strong>해결:</strong> File 위젯에서 SumX를 target으로 설정</p>
+                </div>
+            </div>
+
+            <div class="info-box warning">
+                <div class="info-box-icon">⚠️</div>
+                <div class="info-box-content">
+                    <div class="info-box-title">과적합 (Overfitting)</div>
+                    <p><strong>증상:</strong> 훈련 정확도는 높은데 테스트 정확도가 낮음<br>
+                    <strong>해결:</strong> Random Forest의 max_depth, n_estimators 조정. 교차검증 필수.</p>
+                </div>
+            </div>
+
+            <div class="info-box warning">
+                <div class="info-box-icon">⚠️</div>
+                <div class="info-box-content">
+                    <div class="info-box-title">데이터 스케일 문제</div>
+                    <p><strong>증상:</strong> Neural Network 성능이 낮음<br>
+                    <strong>해결:</strong> Preprocess 위젯에서 Normalize features 적용</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3 class="subsection-title">Moldflow 실무 적용 팁</h3>
+            <ul>
+                <li><strong>DOE 설계:</strong> Full Factorial 대신 Taguchi L27 등 효율적인 설계 활용</li>
+                <li><strong>충분한 데이터:</strong> 최소 50개 이상의 시뮬레이션 결과 권장</li>
+                <li><strong>외삽 주의:</strong> 학습 범위 밖의 조건은 예측 신뢰도가 낮음</li>
+                <li><strong>검증:</strong> 최적 조건을 실제 Moldflow로 검증 후 양산 적용</li>
+                <li><strong>반복:</strong> 새로운 데이터가 추가되면 모델 재학습</li>
+            </ul>
+        </div>
+    </section>
+
+</main>
+
+<!-- Footer -->
+<footer class="footer">
+    <div class="footer-content">
+        <div class="footer-main">
+            <div class="footer-brand">
+                <h3>🍊 Orange3 Moldflow Guide</h3>
+                <p>
+                    본 교육 자료는 Moldflow CAE 사용자들이 Orange3를 활용하여 
+                    데이터 기반 공정 최적화를 수행할 수 있도록 제작되었습니다.
+                </p>
+                <p style="margin-top: 1rem;">
+                    무단 복제 및 배포를 금지합니다. 교육 및 내부 활용 목적으로 사용해 주세요.
+                </p>
+            </div>
+            <div class="footer-section">
+                <h4>📞 문의처</h4>
+                <p><strong>이디앤씨</strong></p>
+                <p>황순환 상무</p>
+                <p>📧 <a href="mailto:peter.hwang@ednc.co.kr">peter.hwang@ednc.co.kr</a></p>
+                <p>📞 02-2069-0099</p>
+            </div>
+            <div class="footer-section">
+                <h4>🔗 관련 링크</h4>
+                <a href="https://orangedatamining.com" target="_blank">Orange Data Mining</a>
+                <a href="https://www.autodesk.com/products/moldflow" target="_blank">Autodesk Moldflow</a>
+                <a href="https://scikit-learn.org" target="_blank">scikit-learn</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2024 이디앤씨 (ED&C) | 작성자: 황순환 상무 | Orange3 + Moldflow CAE 교육 자료</p>
+        </div>
+    </div>
+</footer>
+
+<script>
+    // Navigation active state
+    const sections = document.querySelectorAll('section');
+    const navItems = document.querySelectorAll('.nav-item');
+
+    window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop;
+            if (scrollY >= sectionTop - 100) {
+                current = section.getAttribute('id');
+            }
+        });
+
+        navItems.forEach(item => {
+            item.classList.remove('active');
+            if (item.getAttribute('href') === '#' + current) {
+                item.classList.add('active');
+            }
+        });
+    });
+
+    // Smooth scroll for navigation
+    navItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+            e.preventDefault();
+            const target = document.querySelector(item.getAttribute('href'));
+            target.scrollIntoView({ behavior: 'smooth' });
+        });
+    });
+
+    // Print button (optional)
+    function printGuide() {
+        window.print();
+    }
+</script>
+
+</body>
+</html>
